@@ -45,7 +45,7 @@ export function InviteResponsePage() {
         inviteCode,
         attendanceStatus: status,
         name: name.trim(),
-        message: message.trim() || undefined,
+        absenceReason: message.trim() || undefined,
       },
       {
         onSuccess: (result) => {

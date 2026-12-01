@@ -27,8 +27,8 @@ export async function getInviteMeeting(inviteCode: string): Promise<InviteMeetin
   };
 }
 
-// TODO: 웹 참석 응답 제출 API 확정 후 apiClient.patch로 교체
-// TODO: PENDING 응답자가 같은 링크로 재방문 시 응답을 수정할 수 있도록 응답자 식별 방식 백엔드와 합의 필요
+// TODO: 초대 코드 기반 응답 제출 API가 서버에 추가되면 apiClient.patch로 교체
+// (현재 서버 API는 roundId 기준이고 모임 멤버만 제출 가능해 링크로 들어온 참여자는 사용할 수 없음)
 export async function submitInviteResponse(
   request: SubmitInviteResponseRequest,
 ): Promise<SubmitInviteResponseResponse> {
