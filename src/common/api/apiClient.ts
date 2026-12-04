@@ -13,10 +13,11 @@ import type { ApiResponse } from '@/common/types/api';
 const BASE_URL = import.meta.env.VITE_API_URL ?? '';
 
 const REISSUE_PATH = '/api/v1/auth/reissue';
+const REQUEST_TIMEOUT_MS = 10000;
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,
-  timeout: 10000,
+  timeout: REQUEST_TIMEOUT_MS,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -46,9 +47,12 @@ async function reissueAccessToken(): Promise<string | null> {
   }
 
   try {
-    const { data } = await axios.post<ApiResponse<AuthTokens>>(`${BASE_URL}${REISSUE_PATH}`, {
-      refreshToken,
-    });
+    // apiClient를 쓰면 401 인터셉터를 다시 타므로 axios를 직접 쓰고, timeout만 같은 값으로 지정
+    const { data } = await axios.post<ApiResponse<AuthTokens>>(
+      `${BASE_URL}${REISSUE_PATH}`,
+      { refreshToken },
+      { timeout: REQUEST_TIMEOUT_MS },
+    );
     setAuthTokens(data.data);
     return data.data.accessToken;
   } catch {
