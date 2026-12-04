@@ -5,9 +5,18 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getApiErrorMessage } from '@/common/api/apiError';
 import { ErrorView } from '@/common/components/ErrorView';
 import { LoadingView } from '@/common/components/LoadingView';
+import { AuthTokenStorageError } from '@/common/storage/authTokenStorage';
 
 import { useKakaoLoginMutation } from '@/domain/auth/hooks/useKakaoLoginMutation';
 import { clearLoginReturnPath, peekLoginReturnPath } from '@/domain/auth/utils/loginReturnPath';
+
+function getLoginErrorMessage(error: Error) {
+  if (error instanceof AuthTokenStorageError) {
+    return error.message;
+  }
+
+  return getApiErrorMessage(error, '카카오 로그인에 실패했어요. 다시 시도해주세요.');
+}
 
 // 카카오 로그인 후 돌아오는 화면. 인가 코드를 서버에 보내 토큰을 받고, 로그인을 시작한 화면으로 되돌려 보냄
 export function KakaoCallbackPage() {
@@ -48,7 +57,7 @@ export function KakaoCallbackPage() {
   if (error) {
     return (
       <ErrorView
-        message={getApiErrorMessage(error, '카카오 로그인에 실패했어요. 다시 시도해주세요.')}
+        message={getLoginErrorMessage(error)}
         actionLabel="다시 로그인하기"
         onAction={() => {
           clearLoginReturnPath();

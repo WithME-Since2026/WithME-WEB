@@ -24,12 +24,24 @@ export function getRefreshToken(): string | null {
   }
 }
 
+// 브라우저 저장소가 막혀 있거나 가득 차서 토큰을 저장하지 못한 경우
+export class AuthTokenStorageError extends Error {
+  constructor() {
+    super(
+      '로그인 정보를 저장하지 못했어요. 브라우저의 저장소(쿠키 및 사이트 데이터) 설정을 확인해주세요.',
+    );
+    this.name = 'AuthTokenStorageError';
+  }
+}
+
+// 두 토큰은 함께 저장돼야 쓸 수 있으므로, 하나라도 실패하면 둘 다 지우고 에러를 던짐
 export function setAuthTokens({ accessToken, refreshToken }: AuthTokens) {
   try {
     sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
     sessionStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
   } catch {
-    // 저장에 실패해도 이번 화면에서는 로그인 상태 없이 진행됨
+    clearAuthTokens();
+    throw new AuthTokenStorageError();
   }
 }
 
