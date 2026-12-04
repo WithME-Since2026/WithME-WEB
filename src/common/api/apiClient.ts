@@ -38,11 +38,11 @@ type RetriableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 // 동시에 여러 요청이 401을 받아도 재발급은 한 번만 하도록 진행 중인 요청을 공유
 let reissuePromise: Promise<string | null> | null = null;
 
-// TODO: 재발급 응답 형식은 Swagger 확인 후 맞출 것 (현재는 로그인 응답과 같은 토큰 필드로 가정)
 async function reissueAccessToken(): Promise<string | null> {
   const refreshToken = getRefreshToken();
 
   if (!refreshToken) {
+    clearAuthTokens();
     return null;
   }
 
@@ -55,7 +55,12 @@ async function reissueAccessToken(): Promise<string | null> {
     );
     setAuthTokens(data.data);
     return data.data.accessToken;
-  } catch {
+  } catch (error) {
+    // 서버가 리프레시 토큰이 무효(401)라고 응답한 경우만 토큰 삭제
+    // 네트워크 오류·timeout·5xx는 일시적 실패라 토큰을 남겨두고 다음 요청 때 다시 재발급 시도
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      clearAuthTokens();
+    }
     return null;
   }
 }
@@ -85,7 +90,6 @@ apiClient.interceptors.response.use(
     const newAccessToken = await reissuePromise;
 
     if (!newAccessToken) {
-      clearAuthTokens();
       return Promise.reject(error);
     }
 
