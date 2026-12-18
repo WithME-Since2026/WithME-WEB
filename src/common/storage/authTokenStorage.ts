@@ -8,6 +8,21 @@ export type AuthTokens = {
   refreshToken: string;
 };
 
+// sessionStorage 변경은 React가 알 수 없으므로, 토큰을 저장·삭제할 때 구독 중인 화면에 직접 알림
+// (인터셉터에서 재발급 실패로 토큰을 지우면 로그인이 필요한 화면이 바로 다시 그려짐)
+const listeners = new Set<() => void>();
+
+function notifyAuthTokensChange() {
+  listeners.forEach((listener) => listener());
+}
+
+export function subscribeAuthTokens(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 export function getAccessToken(): string | null {
   try {
     return sessionStorage.getItem(ACCESS_TOKEN_KEY);
@@ -43,6 +58,7 @@ export function setAuthTokens({ accessToken, refreshToken }: AuthTokens) {
     clearAuthTokens();
     throw new AuthTokenStorageError();
   }
+  notifyAuthTokensChange();
 }
 
 export function clearAuthTokens() {
@@ -52,6 +68,7 @@ export function clearAuthTokens() {
   } catch {
     // 지울 수 없는 환경이면 남은 토큰은 탭을 닫을 때 함께 사라짐
   }
+  notifyAuthTokensChange();
 }
 
 export function hasAccessToken() {

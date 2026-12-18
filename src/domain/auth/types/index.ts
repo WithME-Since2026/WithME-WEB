@@ -18,3 +18,17 @@ export type KakaoLoginResponse = {
   refreshToken: string;
   newUser: boolean;
 };
+
+// 탈퇴한 계정으로 로그인하면 403 응답의 data에 담겨 오는 값 (10분간 한 번만 사용 가능)
+export type DeletedUserErrorData = {
+  restoreToken?: string;
+};
+
+export type RestoreAccountRequest = {
+  restoreToken: string;
+};
+
+export type RestoreAccountResponse = {
+  accessToken: string;
+  refreshToken: string;
+};

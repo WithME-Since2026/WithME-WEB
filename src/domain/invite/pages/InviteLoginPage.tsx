@@ -1,9 +1,9 @@
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 
 import { getApiErrorMessage } from '@/common/api/apiError';
 import { ErrorView } from '@/common/components/ErrorView';
 import { LoadingView } from '@/common/components/LoadingView';
-import { hasAccessToken } from '@/common/storage/authTokenStorage';
+import { useHasAccessToken } from '@/common/hooks/useHasAccessToken';
 
 import styles from './InvitePage.module.css';
 
@@ -14,8 +14,28 @@ import { KakaoLoginSection } from '@/domain/invite/components/KakaoLoginSection'
 import { MeetingInfoCard } from '@/domain/invite/components/MeetingInfoCard';
 import { useInviteMeetingQuery } from '@/domain/invite/hooks/useInviteMeetingQuery';
 
+export type InviteLoginLocationState = {
+  isSessionExpired?: boolean;
+};
+
+const SESSION_EXPIRED_MESSAGE = '로그인이 만료됐어요. 다시 로그인해주세요.';
+
+function getLoginSectionMessage(kakaoLoginError: Error | null, isSessionExpired: boolean) {
+  if (kakaoLoginError) {
+    return getApiErrorMessage(kakaoLoginError, '카카오 로그인을 시작하지 못했어요.');
+  }
+
+  if (isSessionExpired) {
+    return SESSION_EXPIRED_MESSAGE;
+  }
+
+  return undefined;
+}
+
 export function InviteLoginPage() {
   const { inviteCode = '' } = useParams();
+  const location = useLocation();
+  const isLoggedIn = useHasAccessToken();
   const { data: meeting, isLoading, isError } = useInviteMeetingQuery(inviteCode);
   const {
     mutate: startKakaoLogin,
@@ -23,8 +43,10 @@ export function InviteLoginPage() {
     error: kakaoLoginError,
   } = useKakaoLoginStartMutation();
 
+  const { isSessionExpired = false } = (location.state as InviteLoginLocationState | null) ?? {};
+
   // 이미 로그인한 참여자(카카오 로그인 후 돌아온 경우 포함)는 바로 응답 화면으로
-  if (hasAccessToken()) {
+  if (isLoggedIn) {
     return <Navigate to={`/invite/${inviteCode}/respond`} replace />;
   }
 
@@ -53,11 +75,7 @@ export function InviteLoginPage() {
       <KakaoLoginSection
         onKakaoLogin={() => startKakaoLogin()}
         isPending={isKakaoLoginPending}
-        errorMessage={
-          kakaoLoginError
-            ? getApiErrorMessage(kakaoLoginError, '카카오 로그인을 시작하지 못했어요.')
-            : undefined
-        }
+        errorMessage={getLoginSectionMessage(kakaoLoginError, isSessionExpired)}
       />
     </InviteLayout>
   );
