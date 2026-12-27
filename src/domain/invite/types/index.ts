@@ -1,5 +1,5 @@
-// 백엔드 GroupResponse의 attendanceStatus enum 값과 맞춤 (ATTEND / ABSENT)
-// TODO: PENDING("나중에 결정할게요")은 백엔드 enum 추가 합의 필요
+// 백엔드 attendanceStatus enum(ATTEND / PENDING / ABSENT / RERESPONSE) 중 웹에서 고를 수 있는 값
+// (RERESPONSE는 일정 변경 후 재응답 요청 상태라 참여자가 직접 선택하지 않음)
 export type InviteAttendanceStatus = 'ATTEND' | 'ABSENT' | 'PENDING';
 
 export type InviteMeetingResponse = {
@@ -19,8 +19,10 @@ export type InviteMeetingResponse = {
 export type SubmitInviteResponseRequest = {
   inviteCode: string;
   attendanceStatus: InviteAttendanceStatus;
+  // TODO: 서버 응답 제출 API에 이름 필드가 없어, 이름 입력칸을 유지할지(프로필 이름 저장 등) 팀 결정 후 정리
   name: string;
-  message?: string;
+  // 서버 SubmitGroupResponseRequest의 absenceReason에 대응 (웹의 "내용 작성" 입력값)
+  absenceReason?: string;
 };
 
 export type SubmitInviteResponseResponse = {

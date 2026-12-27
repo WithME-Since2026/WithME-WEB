@@ -1,10 +1,11 @@
 import { useState } from 'react';
 
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 
 import { getApiErrorMessage } from '@/common/api/apiError';
 import { ErrorView } from '@/common/components/ErrorView';
 import { LoadingView } from '@/common/components/LoadingView';
+import { useHasAccessToken } from '@/common/hooks/useHasAccessToken';
 
 import pageStyles from './InvitePage.module.css';
 import styles from './InviteResponsePage.module.css';
@@ -15,8 +16,8 @@ import { InviteQuestion } from '@/domain/invite/components/InviteQuestion';
 import { MeetingInfoCard } from '@/domain/invite/components/MeetingInfoCard';
 import { useInviteMeetingQuery } from '@/domain/invite/hooks/useInviteMeetingQuery';
 import { useSubmitInviteResponseMutation } from '@/domain/invite/hooks/useSubmitInviteResponseMutation';
+import type { InviteLoginLocationState } from '@/domain/invite/pages/InviteLoginPage';
 import type { InviteAttendanceStatus } from '@/domain/invite/types';
-
 
 export type InviteResultLocationState = {
   attendanceStatus: InviteAttendanceStatus;
@@ -25,6 +26,9 @@ export type InviteResultLocationState = {
 export function InviteResponsePage() {
   const { inviteCode = '' } = useParams();
   const navigate = useNavigate();
+  const isLoggedIn = useHasAccessToken();
+  // 처음엔 로그인돼 있었는데 토큰이 지워졌다면(재발급 실패) 로그인 만료로 안내
+  const [wasLoggedInOnEnter] = useState(isLoggedIn);
   const { data: meeting, isLoading, isError } = useInviteMeetingQuery(inviteCode);
   const {
     mutate: submitResponse,
@@ -45,7 +49,7 @@ export function InviteResponsePage() {
         inviteCode,
         attendanceStatus: status,
         name: name.trim(),
-        message: message.trim() || undefined,
+        absenceReason: message.trim() || undefined,
       },
       {
         onSuccess: (result) => {
@@ -85,6 +89,12 @@ export function InviteResponsePage() {
 
     submitAttendance(attendanceStatus);
   };
+
+  // 로그인하지 않았거나 토큰 재발급까지 실패한 경우 로그인 화면으로
+  if (!isLoggedIn) {
+    const loginState: InviteLoginLocationState = { isSessionExpired: wasLoggedInOnEnter };
+    return <Navigate to={`/invite/${inviteCode}`} replace state={loginState} />;
+  }
 
   if (isLoading) {
     return <LoadingView />;
